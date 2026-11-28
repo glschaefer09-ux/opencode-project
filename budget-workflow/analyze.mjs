@@ -1,6 +1,6 @@
 import { OpenMultiAgent } from "@open-multi-agent/core";
 
-const model = process.env.OMA_MODEL ?? "claude-sonnet-4-20250514";
+const model = process.env.OMA_MODEL ?? "claude-sonnet-5-5";
 const defaultProvider = process.env.OMA_PROVIDER ?? "anthropic";
 const defaultBaseURL = process.env.OMA_BASE_URL;
 
