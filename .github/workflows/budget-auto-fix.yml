@@ -13,11 +13,14 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: npm install
         working-directory: budget-workflow
+      - run: npm install --global @anthropic-ai/claude-code@2.1.333
 
       - name: Analyze + generate fixes
         working-directory: budget-workflow
@@ -25,21 +28,28 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OMA_MODEL: claude-sonnet-4-20250514
           OMA_PROVIDER: anthropic
-        run: node analyze.mjs sample-costs.json
+          COST_DATA_PATH: sample-costs.json
+        run: node analyze.mjs
 
-      - name: Create implementation PR
+      - name: Implement fixes
         env:
-          GH_TOKEN: ${{ github.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           BRANCH="budget-fix-$(date +'%Y%m%d')"
           git checkout -b "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          claude -p "Read budget-workflow/budget-report.md and budget-workflow/analyze.mjs output. Implement the top 3 cost-saving changes in this repo. Create or modify infrastructure files. Commit each change with a descriptive message." --print
+          claude -p "Read budget-workflow/budget-report.md. Implement the top 3 cost-saving changes in this repo. Create or modify infrastructure files. Commit each change with a descriptive message." \
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(git status *),Bash(git diff *),Bash(git add *),Bash(git commit *)"
 
-          git push origin "$BRANCH"
+      - name: Create implementation PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD
           gh pr create \
             --title "Budget optimization - $(date +'%Y-%m')" \
             --body "Automated cost-saving changes from budget analysis." \
-            --label "budget,automated-fix" \
             --base master
