@@ -75,6 +75,10 @@ console.log("\n=== RESULT ===");
 console.log(result.success ? "SUCCESS" : "FAILED");
 console.log("Tokens used:", result.totalTokenUsage?.output_tokens ?? "unknown");
 
+if (!result.success) {
+  process.exitCode = 1;
+}
+
 if (result.success) {
   const reportPath = process.env.REPORT_PATH ?? "./budget-report.md";
   const slackPath = process.env.SLACK_MSG_PATH ?? "./slack-message.txt";
